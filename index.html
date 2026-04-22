@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Studio</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #080b12;
+      --surface: #0f1421;
+      --surface2: #161d2e;
+      --border: rgba(99, 179, 237, 0.12);
+      --accent: #63b3ed;
+      --accent2: #9f7aea;
+      --accent3: #68d391;
+      --text: #e2e8f0;
+      --muted: #4a5568;
+      --glow: rgba(99, 179, 237, 0.25);
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      font-family: 'Syne', sans-serif;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      overflow-x: hidden;
+    }
+
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(99,179,237,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99,179,237,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      animation: gridDrift 30s linear infinite;
+      pointer-events: none;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(99,179,237,0.06) 0%, transparent 70%),
+                  radial-gradient(ellipse 40% 40% at 80% 80%, rgba(159,122,234,0.05) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    @keyframes gridDrift {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(48px); }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 3rem;
+      animation: fadeDown 0.7s ease both;
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 0.4rem 1rem;
+      margin-bottom: 1.5rem;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .logo-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent3);
+      box-shadow: 0 0 6px var(--accent3);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 6vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #e2e8f0 0%, var(--accent) 60%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      margin-top: 0.6rem;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    /* Main card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.02),
+                  0 20px 60px rgba(0,0,0,0.5),
+                  0 0 80px rgba(99,179,237,0.04);
+      animation: fadeUp 0.7s 0.15s ease both;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0.4rem;
+      background: var(--surface2);
+      border-radius: 10px;
+      padding: 0.3rem;
+      margin-bottom: 2rem;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 0.55rem;
+      border: none;
+      background: transparent;
+      border-radius: 7px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      letter-spacing: 0.03em;
+    }
+
+    .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+
+    /* Input group */
+    .input-group {
+      position: relative;
+      margin-bottom: 1rem;
+    }
+
+    .input-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 1rem;
+      pointer-events: none;
+      transition: color 0.2s;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 0.85rem 1rem 0.85rem 2.75rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      outline: none;
+      transition: all 0.25s ease;
+    }
+
+    input[type="text"]::placeholder { color: var(--muted); }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99,179,237,0.1);
+    }
+
+    input[type="text"]:focus + .input-icon { color: var(--accent); }
+
+    /* Settings row */
+    .settings-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    select {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a5568' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.8rem center;
+    }
+
+    select:focus { border-color: var(--accent); }
+
+    .color-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .color-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.5rem 0.8rem;
+      transition: border-color 0.2s;
+      cursor: pointer;
+    }
+
+    .color-input-wrap:hover { border-color: rgba(99,179,237,0.3); }
+
+    .color-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.1);
+      flex-shrink: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    input[type="color"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+      border: none;
+      padding: 0;
+    }
+
+    .color-label-text {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    /* Generate button */
+    .btn-generate {
+      width: 100%;
+      padding: 1rem;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      border: none;
+      border-radius: 10px;
+      color: #080b12;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-generate::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .btn-generate:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(99,179,237,0.3); }
+    .btn-generate:hover::before { opacity: 1; }
+    .btn-generate:active { transform: translateY(0); }
+
+    /* QR Output */
+    .qr-output {
+      margin-top: 2rem;
+      display: none;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .qr-output.show { display: block; }
+
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+      margin-bottom: 2rem;
+    }
+
+    .qr-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .qr-frame {
+      position: relative;
+      padding: 1.5rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 0 40px rgba(99,179,237,0.06);
+    }
+
+    /* Corner accents */
+    .qr-frame::before,
+    .qr-frame::after {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: var(--accent);
+      border-style: solid;
+      opacity: 0.6;
+    }
+
+    .qr-frame::before {
+      top: 8px; left: 8px;
+      border-width: 2px 0 0 2px;
+      border-radius: 3px 0 0 0;
+    }
+
+    .qr-frame::after {
+      bottom: 8px; right: 8px;
+      border-width: 0 2px 2px 0;
+      border-radius: 0 0 3px 0;
+    }
+
+    .qr-frame-inner::before,
+    .qr-frame-inner::after {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: var(--accent);
+      border-style: solid;
+      opacity: 0.6;
+    }
+
+    .qr-frame-inner::before {
+      top: 8px; right: 8px;
+      border-width: 2px 2px 0 0;
+      border-radius: 0 3px 0 0;
+    }
+
+    .qr-frame-inner::after {
+      bottom: 8px; left: 8px;
+      border-width: 0 0 2px 2px;
+      border-radius: 0 0 0 3px;
+    }
+
+    #qrcode {
+      display: block;
+      position: relative;
+    }
+
+    #qrcode canvas,
+    #qrcode img {
+      display: block;
+      border-radius: 4px;
+    }
+
+    .qr-meta {
+      text-align: center;
+    }
+
+    .qr-url-display {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin: 0 auto 1rem;
+      background: var(--surface2);
+      padding: 0.4rem 0.8rem;
+      border-radius: 100px;
+      border: 1px solid var(--border);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 0.6rem;
+    }
+
+    .btn-action {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.2rem;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid var(--border);
+    }
+
+    .btn-download {
+      background: var(--accent);
+      color: #080b12;
+      border-color: var(--accent);
+    }
+
+    .btn-download:hover { background: #90cdf4; box-shadow: 0 4px 15px rgba(99,179,237,0.3); }
+
+    .btn-copy {
+      background: transparent;
+      color: var(--text);
+    }
+
+    .btn-copy:hover { background: var(--surface2); border-color: rgba(99,179,237,0.3); }
+
+    .btn-copy.copied {
+      color: var(--accent3);
+      border-color: var(--accent3);
+    }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Scan line effect on QR hover */
+    .qr-frame:hover::before { opacity: 1; }
+
+    @media (max-width: 480px) {
+      .settings-row, .color-row { grid-template-columns: 1fr; }
+      .card { padding: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="logo-badge">
+      <span class="logo-dot"></span>
+      QR Studio v2
+    </div>
+    <h1>QR Generator</h1>
+    <p class="subtitle">// instant · customizable · export-ready</p>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" onclick="setTab('url', this)">URL</button>
+      <button class="tab" onclick="setTab('text', this)">Text</button>
+      <button class="tab" onclick="setTab('email', this)">Email</button>
+      <button class="tab" onclick="setTab('phone', this)">Phone</button>
+    </div>
+
+    <div class="input-group">
+      <label class="input-label" id="input-label">Enter URL</label>
+      <div class="input-wrap">
+        <input type="text" id="qr-input" placeholder="https://example.com" />
+        <span class="input-icon" id="input-icon">🔗</span>
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div class="setting-group">
+        <label class="input-label">Size</label>
+        <select id="qr-size">
+          <option value="128">Small — 128px</option>
+          <option value="200" selected>Medium — 200px</option>
+          <option value="256">Large — 256px</option>
+          <option value="320">XLarge — 320px</option>
+        </select>
+      </div>
+      <div class="setting-group">
+        <label class="input-label">Error Correction</label>
+        <select id="qr-correction">
+          <option value="L">Low (L)</option>
+          <option value="M" selected>Medium (M)</option>
+          <option value="Q">Quartile (Q)</option>
+          <option value="H">High (H)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="color-row">
+      <div class="setting-group">
+        <label class="input-label">Dark Color</label>
+        <div class="color-input-wrap">
+          <div class="color-swatch" id="dark-swatch" style="background:#000000">
+            <input type="color" id="qr-dark" value="#000000" oninput="updateSwatch('dark-swatch', this.value)">
+          </div>
+          <span class="color-label-text" id="dark-hex">#000000</span>
+        </div>
+      </div>
+      <div class="setting-group">
+        <label class="input-label">Light Color</label>
+        <div class="color-input-wrap">
+          <div class="color-swatch" id="light-swatch" style="background:#ffffff">
+            <input type="color" id="qr-light" value="#ffffff" oninput="updateSwatch('light-swatch', this.value)">
+          </div>
+          <span class="color-label-text" id="light-hex">#ffffff</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-generate" onclick="generateQR()">
+      Generate QR Code
+    </button>
+
+    <div class="qr-output" id="qr-output">
+      <div class="divider"></div>
+      <div class="qr-stage">
+        <div class="qr-frame qr-frame-inner">
+          <div id="qrcode"></div>
+        </div>
+        <div class="qr-meta">
+          <div class="qr-url-display" id="qr-url-display"></div>
+          <div class="btn-row">
+            <button class="btn-action btn-download" onclick="downloadQR()">⬇ Download PNG</button>
+            <button class="btn-action btn-copy" id="copy-btn" onclick="copyQR()">⎘ Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const tabs = {
+    url:   { label: 'Enter URL',         placeholder: 'https://example.com'},
+    text:  { label: 'Enter Text',         placeholder: 'Your message here...' },
+    email: { label: 'Email Address',      placeholder: 'hello@example.com' },
+    phone: { label: 'Phone Number',       placeholder: '+91 98765 43210'},
+  };
+
+  let currentTab = 'url';
+
+  function setTab(type, el) {
+    currentTab = type;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    const t = tabs[type];
+    document.getElementById('input-label').textContent = t.label;
+    document.getElementById('qr-input').placeholder = t.placeholder;
+    document.getElementById('input-icon').textContent = t.icon;
+    document.getElementById('qr-input').value = '';
+    document.getElementById('qr-output').classList.remove('show');
+  }
+
+  function updateSwatch(swatchId, value) {
+    document.getElementById(swatchId).style.background = value;
+    const hexId = swatchId === 'dark-swatch' ? 'dark-hex' : 'light-hex';
+    document.getElementById(hexId).textContent = value.toUpperCase();
+  }
+
+  function generateQR() {
+    let raw = document.getElementById('qr-input').value.trim();
+    if (!raw) {
+      document.getElementById('qr-input').focus();
+      document.getElementById('qr-input').style.borderColor = '#fc8181';
+      setTimeout(() => document.getElementById('qr-input').style.borderColor = '', 1000);
+      return;
+    }
+
+    let text = raw;
+    if (currentTab === 'email' && !raw.startsWith('mailto:')) text = 'mailto:' + raw;
+    if (currentTab === 'phone' && !raw.startsWith('tel:')) text = 'tel:' + raw.replace(/\s/g, '');
+
+    const size = parseInt(document.getElementById('qr-size').value);
+    const correction = document.getElementById('qr-correction').value;
+    const dark = document.getElementById('qr-dark').value;
+    const light = document.getElementById('qr-light').value;
+
+    document.getElementById('qrcode').innerHTML = '';
+
+    new QRCode(document.getElementById('qrcode'), {
+      text: text,
+      width: size,
+      height: size,
+      colorDark: dark,
+      colorLight: light,
+      correctLevel: QRCode.CorrectLevel[correction]
+    });
+
+    // Show URL display
+    const display = raw.length > 40 ? raw.substring(0, 38) + '…' : raw;
+    document.getElementById('qr-url-display').textContent = display;
+    document.getElementById('qr-output').classList.add('show');
+  }
+
+  function downloadQR() {
+    const canvas = document.querySelector('#qrcode canvas');
+    const img = document.querySelector('#qrcode img');
+    if (canvas) {
+      const link = document.createElement('a');
+      link.download = 'qr-code.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } else if (img) {
+      const link = document.createElement('a');
+      link.download = 'qr-code.png';
+      link.href = img.src;
+      link.click();
+    }
+  }
+
+  async function copyQR() {
+    const canvas = document.querySelector('#qrcode canvas');
+    if (!canvas) return;
+    canvas.toBlob(async (blob) => {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        const btn = document.getElementById('copy-btn');
+        btn.textContent = '✓ Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = '⎘ Copy'; btn.classList.remove('copied'); }, 2000);
+      } catch { }
+    });
+  }
+
+  // Enter key support
+  document.getElementById('qr-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') generateQR();
+  });
+</script>
+</body>
+</html>
