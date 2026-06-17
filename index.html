@@ -495,9 +495,36 @@
     /* Scan line effect on QR hover */
     .qr-frame:hover::before { opacity: 1; }
 
+    /* Footer */
+    .footer {
+      position: fixed;
+      bottom: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      opacity: 0.6;
+      transition: opacity 0.3s ease;
+      z-index: 10;
+    }
+
+    .footer:hover { opacity: 1; }
+
+    @media (max-width: 768px) {
+      .footer { font-size: 0.68rem; bottom: 0.8rem; }
+    }
+
     @media (max-width: 480px) {
       .settings-row, .color-row { grid-template-columns: 1fr; }
       .card { padding: 1.5rem; }
+      .footer { font-size: 0.65rem; bottom: 0.6rem; }
+    }
+
+    @media (max-width: 360px) {
+      .footer { font-size: 0.6rem; bottom: 0.5rem; }
     }
   </style>
 </head>
@@ -510,7 +537,7 @@
       QR Studio v2
     </div>
     <h1>QR Generator</h1>
-    <p class="subtitle">// instant · customizable · export-ready</p>
+    <p class="subtitle">instant · customizable · export-ready</p>
   </div>
 
   <div class="card">
@@ -592,6 +619,8 @@
     </div>
   </div>
 </div>
+
+<footer class="footer">Developed by Shreya Janweja</footer>
 
 <script>
   const tabs = {
